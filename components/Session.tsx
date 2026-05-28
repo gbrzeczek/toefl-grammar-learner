@@ -11,10 +11,13 @@ import {
 import type { Grade } from "@/lib/fsrs";
 import { MasteryRow } from "./MasteryRow";
 
+const QUESTION_TIME = 37; // seconds — matches TOEFL ITP pace (~40 Qs in 25 min)
+
 interface SessionConfig {
   ids: string[];
   mode: string;
   title: string;
+  timed?: boolean;
 }
 
 interface Props {
@@ -51,6 +54,12 @@ export default function Session({
   );
   const requeued = useRef<Record<string, boolean>>({});
   const submitting = useRef(false);
+  const questionStartRef = useRef(Date.now());
+  const questionTimesRef = useRef<number[]>([]);
+  const [timeLeft, setTimeLeft] = useState(QUESTION_TIME);
+  const [timedOut, setTimedOut] = useState(false);
+  const missedIds = useRef<string[]>([]);
+  const [showingMistakes, setShowingMistakes] = useState(false);
 
   const item = !done && idx < ids.length ? itemById[ids[idx]] : null;
 
@@ -61,8 +70,45 @@ export default function Session({
     }
   }, [idx, ids, done]);
 
+  // Timed-mode countdown
+  useEffect(() => {
+    if (!config.timed || done || !item || answer) return;
+
+    questionStartRef.current = Date.now();
+    setTimeLeft(QUESTION_TIME);
+    setTimedOut(false);
+
+    const interval = setInterval(() => {
+      const elapsed = (Date.now() - questionStartRef.current) / 1000;
+      setTimeLeft(Math.max(0, QUESTION_TIME - elapsed));
+    }, 100);
+
+    const timeout = setTimeout(() => {
+      setTimedOut(true);
+      if (!missedIds.current.includes(item.id)) missedIds.current.push(item.id);
+      setAnswer({ correct: false, chosenKey: null, chosenIdx: null });
+      setAnswered((a) => a + 1);
+      setByCat((prev) => {
+        const cat = item.cat;
+        const b = prev[cat] || { c: 0, t: 0 };
+        return { ...prev, [cat]: { c: b.c, t: b.t + 1 } };
+      });
+      questionTimesRef.current.push(QUESTION_TIME);
+    }, QUESTION_TIME * 1000);
+
+    return () => {
+      clearInterval(interval);
+      clearTimeout(timeout);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [idx, done, answer, config.timed]);
+
   function choose(chosenKey: string | null, chosenIdx: number | null) {
     if (answer || !item) return;
+    if (config.timed) {
+      const elapsed = (Date.now() - questionStartRef.current) / 1000;
+      questionTimesRef.current.push(Math.min(elapsed, QUESTION_TIME));
+    }
     const isCorrect =
       item.type === "completion"
         ? chosenIdx === item.answer
@@ -70,6 +116,7 @@ export default function Session({
     setAnswer({ correct: isCorrect, chosenKey, chosenIdx });
     setAnswered((a) => a + 1);
     if (isCorrect) setCorrect((c) => c + 1);
+    else if (!missedIds.current.includes(item.id)) missedIds.current.push(item.id);
     setByCat((prev) => {
       const b = prev[item.cat] || { c: 0, t: 0 };
       return {
@@ -106,6 +153,7 @@ export default function Session({
     } else {
       setIdx(nextIdx);
       setAnswer(null);
+      setTimedOut(false);
     }
     submitting.current = false;
   }
@@ -202,10 +250,34 @@ export default function Session({
               </span>
             </div>
           ))}
+          {config.timed && questionTimesRef.current.length > 0 && (
+            <>
+              <div className="kv">
+                <span className="k">Avg. time per question</span>
+                <span className="v">
+                  {(questionTimesRef.current.reduce((a, b) => a + b, 0) / questionTimesRef.current.length).toFixed(1)}s
+                </span>
+              </div>
+              <div className="kv">
+                <span className="k">Timed out</span>
+                <span className="v">
+                  {questionTimesRef.current.filter((t) => t >= QUESTION_TIME).length} of {answered}
+                </span>
+              </div>
+            </>
+          )}
         </div>
         <div className="card center">
           <div className="btn-row" style={{ justifyContent: "center" }}>
-            <button className="btn" onClick={() => onStartSession("mixed")}>
+            {missedIds.current.length > 0 && (
+              <button
+                className="btn secondary"
+                onClick={() => setShowingMistakes((v) => !v)}
+              >
+                {showingMistakes ? "Hide mistakes" : `Review mistakes (${missedIds.current.length})`}
+              </button>
+            )}
+            <button className="btn" onClick={() => onStartSession(config.timed ? "timed" : "mixed")}>
               Another session
             </button>
             <button className="btn secondary" onClick={onHome}>
@@ -213,6 +285,61 @@ export default function Session({
             </button>
           </div>
         </div>
+        {showingMistakes &&
+          missedIds.current.map((mid) => {
+            const mi = itemById[mid];
+            if (!mi) return null;
+            const mp = mi.type === "error_id" ? parseErrorId(mi.q) : null;
+            return (
+              <div className="card mistake-card" key={mid}>
+                <div className="cat-label">{catLabel[mi.cat]}</div>
+                <div className="stem">
+                  {mi.type === "completion"
+                    ? (() => {
+                        const segs = mi.q.split("____");
+                        return (
+                          <>
+                            {segs[0]}
+                            <span className="blank filled">
+                              {mi.choices[mi.answer]}
+                            </span>
+                            {segs[1] || ""}
+                          </>
+                        );
+                      })()
+                    : mp!.tokens.map((t, i) =>
+                        t.text !== undefined ? (
+                          <span key={i}>{t.text}</span>
+                        ) : (
+                          <span
+                            key={i}
+                            className="uline"
+                            style={
+                              t.key === mi.answer
+                                ? { borderBottomColor: "var(--bad)" }
+                                : undefined
+                            }
+                          >
+                            {t.phrase}
+                            <sup>&nbsp;{t.key}</sup>
+                          </span>
+                        ),
+                      )}
+                </div>
+                <div className="feedback no" style={{ marginTop: 10 }}>
+                  <div className="fb-body">
+                    {mi.exp}
+                    {mi.type === "error_id" && (
+                      <div className="correction-line">
+                        <span className="was">{mp!.parts[mi.answer]}</span> →{" "}
+                        <span className="now">{mi.correction}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
       </>
     );
   }
@@ -306,6 +433,27 @@ export default function Session({
           {idx + 1} / {total}
         </span>
       </div>
+      {config.timed && (
+        <div className="timer-wrap">
+          <div className="timer-bar">
+            <div
+              className={
+                "timer-fill" +
+                (timeLeft <= 5 ? " critical" : timeLeft <= 10 ? " urgent" : "")
+              }
+              style={{ width: (timeLeft / QUESTION_TIME) * 100 + "%" }}
+            />
+          </div>
+          <span
+            className={
+              "timer-text" +
+              (timeLeft <= 5 ? " critical" : timeLeft <= 10 ? " urgent" : "")
+            }
+          >
+            {Math.ceil(timeLeft)}s
+          </span>
+        </div>
+      )}
       <div className="card">
         <div className="cat-label">
           {catLabel[item.cat]} · {titleBit}
@@ -317,7 +465,7 @@ export default function Session({
           <>
             <div className={"feedback " + (answer.correct ? "ok" : "no")}>
               <div className="fb-head">
-                {answer.correct ? "Correct" : "Not quite"}
+                {answer.correct ? "Correct" : timedOut ? "Time\u2019s up!" : "Not quite"}
               </div>
               <div className="fb-body">
                 {item.exp}

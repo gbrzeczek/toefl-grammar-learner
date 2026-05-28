@@ -96,6 +96,20 @@ export const catStats = sqliteTable(
   (t) => [primaryKey({ columns: [t.userId, t.catKey] })],
 );
 
+// Per-user daily study counts (one row per user per day).
+export const studyDays = sqliteTable(
+  "study_days",
+  {
+    userId: text("userId")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    date: text("date").notNull(), // YYYY-MM-DD
+    answered: integer("answered").notNull().default(0),
+    correct: integer("correct").notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.date] })],
+);
+
 // Per-user global progress (one row per user).
 export const userState = sqliteTable("user_state", {
   userId: text("userId")

@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import {
   cards as cardsTable,
   catStats as catStatsTable,
+  studyDays as studyDaysTable,
   userState as userStateTable,
 } from "@/lib/db/schema";
 import { itemById, localDate, type RecordAnswerResult } from "@/lib/session";
@@ -125,6 +126,28 @@ export async function recordAnswer(
       set: catStat,
     });
 
+  // daily study log
+  const existingDay = (
+    await db
+      .select()
+      .from(studyDaysTable)
+      .where(
+        and(
+          eq(studyDaysTable.userId, userId),
+          eq(studyDaysTable.date, today),
+        ),
+      )
+  )[0];
+  const dayAnswered = (existingDay?.answered ?? 0) + 1;
+  const dayCorrect = (existingDay?.correct ?? 0) + (correct ? 1 : 0);
+  await db
+    .insert(studyDaysTable)
+    .values({ userId, date: today, answered: dayAnswered, correct: dayCorrect })
+    .onConflictDoUpdate({
+      target: [studyDaysTable.userId, studyDaysTable.date],
+      set: { answered: dayAnswered, correct: dayCorrect },
+    });
+
   // global state
   const totalAnswered = stateRow.totalAnswered + 1;
   const totalCorrect = stateRow.totalCorrect + (correct ? 1 : 0);
@@ -163,6 +186,7 @@ export async function resetProgress(): Promise<void> {
   const userId = await requireUserId();
   await db.delete(cardsTable).where(eq(cardsTable.userId, userId));
   await db.delete(catStatsTable).where(eq(catStatsTable.userId, userId));
+  await db.delete(studyDaysTable).where(eq(studyDaysTable.userId, userId));
   await db
     .update(userStateTable)
     .set({

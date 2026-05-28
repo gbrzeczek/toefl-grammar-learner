@@ -559,6 +559,47 @@ p.lead {
   }
 }
 
+/* Timer (timed mode) */
+.timer-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.timer-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--surface-2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.timer-fill {
+  height: 100%;
+  background: var(--accent);
+  border-radius: 999px;
+  transition: width 0.1s linear;
+}
+.timer-fill.urgent {
+  background: var(--warn);
+}
+.timer-fill.critical {
+  background: var(--bad);
+}
+.timer-text {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+  min-width: 28px;
+  text-align: right;
+}
+.timer-text.urgent {
+  color: var(--warn);
+}
+.timer-text.critical {
+  color: var(--bad);
+}
+
 .session-actions {
   margin-top: 18px;
   display: flex;
@@ -627,6 +668,75 @@ kbd {
 }
 .mt {
   margin-top: 16px;
+}
+
+/* ---------- Study calendar ---------- */
+.cal-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  overflow-x: auto;
+}
+.cal-labels {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-top: 0;
+}
+.cal-label {
+  width: 14px;
+  height: 14px;
+  font-size: 10px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.cal-grid {
+  display: flex;
+  gap: 3px;
+}
+.cal-col {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.cal-cell {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+}
+.cal-cell.lv-empty {
+  background: transparent;
+}
+.cal-cell.lv-0 {
+  background: var(--surface-2);
+}
+.cal-cell.lv-1 {
+  background: #0e4429;
+}
+.cal-cell.lv-2 {
+  background: #006d32;
+}
+.cal-cell.lv-3 {
+  background: #26a641;
+}
+.cal-cell.lv-4 {
+  background: #39d353;
+}
+.cal-legend {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 4px;
+  margin-left: auto;
+  width: 100%;
+  justify-content: flex-end;
+}
+.cal-legend-label {
+  font-size: 10px;
+  color: var(--text-dim);
+  margin: 0 4px;
 }
 
 /* ---------- Sign-in ---------- */

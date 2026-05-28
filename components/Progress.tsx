@@ -1,9 +1,12 @@
 import { rankedCategories, type ProgressSnapshot } from "@/lib/session";
 import { ITEMS } from "@/lib/content";
 import { MasteryRow } from "./MasteryRow";
+import StudyCalendar from "./StudyCalendar";
+import type { StudyDay } from "./Trainer";
 
 interface Props {
   snapshot: ProgressSnapshot;
+  studyDays: StudyDay[];
   onStartCategory: (key: string) => void;
   onBackHome: () => void;
   onReset: () => void;
@@ -11,6 +14,7 @@ interface Props {
 
 export default function Progress({
   snapshot,
+  studyDays,
   onStartCategory,
   onBackHome,
   onReset,
@@ -42,6 +46,11 @@ export default function Progress({
           <span className="k">Day streak</span>
           <span className="v">{snapshot.streak}</span>
         </div>
+      </div>
+
+      <div className="card">
+        <h3>Study history</h3>
+        <StudyCalendar days={studyDays} />
       </div>
 
       <div className="card">

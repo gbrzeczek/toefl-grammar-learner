@@ -3,10 +3,17 @@ import { db } from "./db";
 import {
   cards as cardsTable,
   catStats as catStatsTable,
+  studyDays as studyDaysTable,
   userState as userStateTable,
 } from "./db/schema";
 import { freshSnapshot, type ProgressSnapshot } from "./session";
 import type { Card } from "./fsrs";
+
+export interface StudyDay {
+  date: string;
+  answered: number;
+  correct: number;
+}
 
 // Loads a user's full progress snapshot from the DB (server-only).
 export async function loadSnapshot(userId: string): Promise<ProgressSnapshot> {
@@ -43,4 +50,16 @@ export async function loadSnapshot(userId: string): Promise<ProgressSnapshot> {
     snap.totalCorrect = st.totalCorrect;
   }
   return snap;
+}
+
+export async function loadStudyDays(userId: string): Promise<StudyDay[]> {
+  const rows = await db
+    .select()
+    .from(studyDaysTable)
+    .where(eq(studyDaysTable.userId, userId));
+  return rows.map((r) => ({
+    date: r.date,
+    answered: r.answered,
+    correct: r.correct,
+  }));
 }

@@ -66,6 +66,10 @@ export default function Home({
           <div className="t-title">Today&apos;s session</div>
           <div className="t-sub">~12 questions · review + new, targeted</div>
         </div>
+        <div className="action-tile" onClick={() => onStartSession("timed")}>
+          <div className="t-title">Timed practice</div>
+          <div className="t-sub">Simulate exam pace · ~37s per question</div>
+        </div>
         <div
           className={"action-tile " + (due ? "" : "disabled")}
           onClick={due ? () => onStartSession("review") : undefined}

@@ -20,6 +20,7 @@ import {
   resetProgress,
   signOutAction,
 } from "@/app/actions";
+import { localDate } from "@/lib/session";
 
 type View = "home" | "progress" | "session" | "empty";
 
@@ -27,15 +28,24 @@ interface SessionConfig {
   ids: string[];
   mode: string;
   title: string;
+  timed?: boolean;
+}
+
+export interface StudyDay {
+  date: string;
+  answered: number;
+  correct: number;
 }
 
 interface Props {
   initialSnapshot: ProgressSnapshot;
+  studyDays: StudyDay[];
   user: { name: string | null; image: string | null };
 }
 
-export default function Trainer({ initialSnapshot, user }: Props) {
+export default function Trainer({ initialSnapshot, studyDays: initialStudyDays, user }: Props) {
   const [snapshot, setSnapshot] = useState<ProgressSnapshot>(initialSnapshot);
+  const [studyDays, setStudyDays] = useState<StudyDay[]>(initialStudyDays);
   const [view, setView] = useState<View>("home");
   const [session, setSession] = useState<SessionConfig | null>(null);
   const [sessionNum, setSessionNum] = useState(0);
@@ -45,12 +55,17 @@ export default function Trainer({ initialSnapshot, user }: Props) {
   function startSession(mode: string) {
     let ids: string[];
     let title = "";
+    let timed = false;
     if (mode === "diagnostic") {
       ids = buildDiagnostic();
       title = "Placement check";
     } else if (mode === "review") {
       ids = buildSession(snapshot, "review");
       title = "Review";
+    } else if (mode === "timed") {
+      ids = buildSession(snapshot, "mixed");
+      title = "Timed practice";
+      timed = true;
     } else if (mode.startsWith("cat:")) {
       const key = mode.slice(4);
       ids = buildCategory(key);
@@ -63,12 +78,13 @@ export default function Trainer({ initialSnapshot, user }: Props) {
       setView("empty");
       return;
     }
-    setSession({ ids, mode, title });
+    setSession({ ids, mode, title, timed });
     setSessionNum((n) => n + 1);
     setView("session");
   }
 
   async function handleRecord(itemId: string, grade: Grade) {
+    const isCorrect = grade >= 2;
     const res = await recordAnswerAction(itemId, grade);
     setSnapshot((prev) => ({
       ...prev,
@@ -79,6 +95,20 @@ export default function Trainer({ initialSnapshot, user }: Props) {
       totalAnswered: res.totalAnswered,
       totalCorrect: res.totalCorrect,
     }));
+    const today = localDate();
+    setStudyDays((prev) => {
+      const idx = prev.findIndex((d) => d.date === today);
+      if (idx >= 0) {
+        const updated = [...prev];
+        updated[idx] = {
+          ...updated[idx],
+          answered: updated[idx].answered + 1,
+          correct: updated[idx].correct + (isCorrect ? 1 : 0),
+        };
+        return updated;
+      }
+      return [...prev, { date: today, answered: 1, correct: isCorrect ? 1 : 0 }];
+    });
   }
 
   async function handleDiagnosticDone() {
@@ -96,6 +126,7 @@ export default function Trainer({ initialSnapshot, user }: Props) {
     if (!window.confirm("Erase all saved progress on this account?")) return;
     await resetProgress();
     setSnapshot(freshSnapshot());
+    setStudyDays([]);
     setView("home");
   }
 
@@ -152,6 +183,7 @@ export default function Trainer({ initialSnapshot, user }: Props) {
         {view === "progress" && (
           <Progress
             snapshot={snapshot}
+            studyDays={studyDays}
             onStartCategory={(k) => startSession("cat:" + k)}
             onBackHome={goHome}
             onReset={handleReset}
