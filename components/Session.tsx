@@ -117,8 +117,10 @@ export default function Session({
       if (!answer) {
         let n = -1;
         if (e.key >= "1" && e.key <= "4") n = parseInt(e.key, 10) - 1;
-        const L = e.key.toLowerCase();
-        if (L >= "a" && L <= "d") n = L.charCodeAt(0) - 97;
+        if (e.key.length === 1) {
+          const L = e.key.toLowerCase();
+          if (L >= "a" && L <= "d") n = L.charCodeAt(0) - 97;
+        }
         if (n < 0) return;
         if (item.type === "completion") {
           if (n < item.choices.length) {
