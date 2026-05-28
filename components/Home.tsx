@@ -1,4 +1,8 @@
-import { dueCount, rankedCategories, type ProgressSnapshot } from "@/lib/session";
+import {
+  dueCount,
+  rankedCategories,
+  type ProgressSnapshot,
+} from "@/lib/session";
 import { MasteryRow } from "./MasteryRow";
 
 interface Props {
@@ -20,13 +24,16 @@ export default function Home({
     return (
       <div className="card hero">
         <span className="pill">Start here</span>
-        <h1>Find her weak spots in 2 minutes</h1>
+        <h1>Find your weak spots in 2 minutes</h1>
         <p className="lead">
           A quick placement check covers all 16 ITP grammar areas, then the app
           focuses each day on whatever needs the most work.
         </p>
         <div className="btn-row mt">
-          <button className="btn lg" onClick={() => onStartSession("diagnostic")}>
+          <button
+            className="btn lg"
+            onClick={() => onStartSession("diagnostic")}
+          >
             Take the placement check
           </button>
           <button className="btn ghost" onClick={onSkipDiagnostic}>
@@ -49,8 +56,8 @@ export default function Home({
         </span>
         <h1>Ready for today&apos;s practice?</h1>
         <p className="lead">
-          A focused set mixes review of what she&apos;s missed with new drills in
-          her weakest areas.
+          A focused set mixes review of what she&apos;s missed with new drills
+          in her weakest areas.
         </p>
       </div>
 
