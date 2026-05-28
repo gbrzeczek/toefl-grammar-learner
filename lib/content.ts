@@ -7,7 +7,35 @@
  * and get a small weighting boost in new-item selection.
  */
 
-window.CATEGORIES = [
+export interface Category {
+  key: string;
+  label: string;
+  priority?: boolean;
+}
+
+interface BaseItem {
+  id: string;
+  cat: string;
+  d: number;
+  q: string;
+  exp: string;
+}
+
+export interface CompletionItem extends BaseItem {
+  type: "completion";
+  choices: string[];
+  answer: number;
+}
+
+export interface ErrorIdItem extends BaseItem {
+  type: "error_id";
+  answer: string;
+  correction: string;
+}
+
+export type Item = CompletionItem | ErrorIdItem;
+
+export const CATEGORIES: Category[] = [
   { key: "subject_verb_agreement", label: "Subject–Verb Agreement" },
   { key: "verb_tense",            label: "Verb Tenses & Forms", priority: true },
   { key: "articles",              label: "Articles" },
@@ -26,7 +54,7 @@ window.CATEGORIES = [
   { key: "redundancy",            label: "Redundancy & Word Choice" }
 ];
 
-window.ITEMS = [
+export const ITEMS: Item[] = [
   /* ---------- Subject–Verb Agreement ---------- */
   { id:"sva-1", type:"completion", cat:"subject_verb_agreement", d:1,
     q:"My brother and his friends ____ basketball every weekend.",
